@@ -14,6 +14,8 @@ export interface TelegramConfig {
   chatId: string;
   threadId?: string;
   prefix?: string;
+  /** Also notify Telegram about allowed writes (default false: only DENY/ERROR). */
+  notifyAllowed?: boolean;
 }
 
 export interface Config {
@@ -124,10 +126,14 @@ export function parseConfig(raw: string | undefined): Config {
     if (!isObj(t) || typeof t.chatId !== "string") {
       throw new ConfigError("telegram.chatId must be a string");
     }
+    if (t.notifyAllowed !== undefined && typeof t.notifyAllowed !== "boolean") {
+      throw new ConfigError("telegram.notifyAllowed must be a boolean");
+    }
     telegram = {
       chatId: t.chatId,
       threadId: typeof t.threadId === "string" ? t.threadId : undefined,
       prefix: typeof t.prefix === "string" ? t.prefix : undefined,
+      notifyAllowed: t.notifyAllowed === true ? true : undefined,
     };
   }
   const config: Config = { servers, zones, telegram };

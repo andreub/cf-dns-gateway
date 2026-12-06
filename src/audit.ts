@@ -39,6 +39,7 @@ export function auditText(prefix: string | undefined, e: AuditEntry): string {
 /** Logs a JSON line and (best effort) notifies Telegram. Never throws. */
 export function audit(env: Env, ctx: ExecutionContext, config: Config, e: AuditEntry): void {
   console.log(JSON.stringify({ audit: true, ...e }));
+  if (e.allowed === true && config.telegram?.notifyAllowed !== true) return;
   const tg = config.telegram;
   if (!env.TELEGRAM_BOT_TOKEN || !tg) return;
   const payload: Record<string, string | number> = { chat_id: tg.chatId, text: auditText(tg.prefix, e) };
