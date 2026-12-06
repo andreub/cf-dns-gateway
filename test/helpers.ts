@@ -25,6 +25,10 @@ export const CONFIG = {
 
 export const KEYS = { macmini: "key-macmini-secret", rpi4: "key-rpi4-secret" };
 
+export function envNotifyAllowed(): Env {
+  return makeEnv({ CONFIG: JSON.stringify({ ...CONFIG, telegram: { ...CONFIG.telegram, notifyAllowed: true } }) });
+}
+
 export function makeEnv(over: Partial<Env> = {}, noTelegram = false): Env {
   const env: Env = {
     CONFIG: JSON.stringify(CONFIG),

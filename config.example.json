@@ -20,5 +20,5 @@
       "reserved": ["rpi.example.net", "www.example.net"]
     }
   ],
-  "telegram": { "chatId": "-100123", "threadId": "42", "prefix": "🌐 dns-gw" }
+  "telegram": { "chatId": "-100123", "threadId": "42", "prefix": "🌐 dns-gw", "notifyAllowed": false }
 }

@@ -67,8 +67,9 @@ gitignored `config.local.json`. It is validated at request time; an invalid conf
 Secrets: `CF_API_TOKEN` (zone token), `KEY_<SERVER>` per server (server name uppercased, non-alphanumerics become `_`, e.g. `KEY_MACMINI`, `KEY_RPI4`), optional `TELEGRAM_BOT_TOKEN`.
 Keys are compared in constant time.
 
-Audit: every write attempt (allowed or denied) is logged as a JSON line and, if `TELEGRAM_BOT_TOKEN` and `telegram` are set,
-sent as `<prefix> [<server>] <ALLOW|DENY> <method> <type> <name> → <content> (<reason>)`. A Telegram failure never fails the request.
+Audit: every write attempt (allowed or denied) is logged as a JSON line in the Worker logs (`wrangler tail`). If
+`TELEGRAM_BOT_TOKEN` and `telegram` are set, Telegram gets only DENY/ERROR outcomes (and authentication failures), unless
+`telegram.notifyAllowed` is `true` (default `false`), which also sends ALLOW. Messages look like `<prefix> [<server>] <ALLOW|DENY> <method> <type> <name> → <content> (<reason>)`. A Telegram failure never fails the request.
 
 ## Deploy
 

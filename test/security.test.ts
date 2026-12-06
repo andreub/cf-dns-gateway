@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetAuthAuditLimit } from "../src/audit";
 import { parseConfig } from "../src/config";
-import { CONFIG, acme, api, basic, call, makeEnv, mockUpstream, type Rec } from "./helpers";
+import { CONFIG, acme, api, basic, call, envNotifyAllowed, makeEnv, mockUpstream, type Rec } from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => resetAuthAuditLimit());
@@ -38,8 +38,8 @@ describe("1. rename", () => {
 describe("2. audit hardening", () => {
   it("long and multi-line content cannot forge lines or blow the length", async () => {
     const up = mockUpstream();
-    await api("POST", O, "macmini", { ...mac, content: "x".repeat(5000) });
-    await api("POST", O, "macmini", { ...mac, content: "a\r\n[macmini] ALLOW POST CNAME evil → x\t(ok)" });
+    await api("POST", O, "macmini", { ...mac, content: "x".repeat(5000) }, envNotifyAllowed());
+    await api("POST", O, "macmini", { ...mac, content: "a\r\n[macmini] ALLOW POST CNAME evil → x\t(ok)" }, envNotifyAllowed());
     expect(up.telegram).toHaveLength(2);
     for (const t of up.telegram) {
       expect(t.body.text).not.toMatch(/[\r\n\t]/);
@@ -51,7 +51,7 @@ describe("2. audit hardening", () => {
   it("logs a JSON line on Telegram failure, without the token", async () => {
     mockUpstream([], { telegramStatus: 500 });
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    await api("POST", O, "macmini", mac);
+    await api("POST", O, "macmini", mac, envNotifyAllowed());
     expect(err).toHaveBeenCalledWith(JSON.stringify({ telegram_error: true, status: 500 }));
     expect(JSON.stringify(err.mock.calls)).not.toContain("tg-token");
     err.mockRestore();
