@@ -1,4 +1,4 @@
-import { normalizeName, type ZoneConfig } from "./config";
+import { isAscii, normalizeName, type ZoneConfig } from "./config";
 
 export interface DnsRecord {
   id?: string;
@@ -29,7 +29,7 @@ export function unquote(s: string): string {
 }
 
 export function matchesPattern(zone: ZoneConfig, name: string): boolean {
-  return new RegExp(zone.recordPattern).test(normalizeName(name));
+  return zone.regex.test(normalizeName(name));
 }
 
 export function isReserved(zone: ZoneConfig, name: string): boolean {
@@ -42,6 +42,7 @@ function ownTarget(zone: ZoneConfig, server: string): string | undefined {
 
 /** Rules shared by create and the merged result of an update. */
 function checkRecordShape(zone: ZoneConfig, server: string, rec: DnsRecord): Decision {
+  if (!isAscii(rec.name ?? "") || !isAscii(rec.content ?? "")) return deny("non-ASCII characters are not allowed");
   if (rec.type?.toUpperCase() !== "CNAME") return deny("only CNAME records are allowed");
   if (rec.proxied === true) return deny("proxied must be false");
   const name = normalizeName(rec.name ?? "");
@@ -74,6 +75,9 @@ export function checkUpdate(
     if (!known.includes(normalizeContent(existing.content))) {
       return deny("existing record does not point to a managed target");
     }
+  }
+  if (normalizeName(merged.name) !== normalizeName(existing.name)) {
+    return deny("renaming records is not allowed (delete and create instead)");
   }
   return checkRecordShape(zone, server, merged);
 }

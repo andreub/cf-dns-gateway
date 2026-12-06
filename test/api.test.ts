@@ -110,16 +110,6 @@ describe("owned zone", () => {
     expect(body.result_info.count).toBe(1);
     expect(body.success).toBe(true);
   });
-  it("forwards all query params unchanged", async () => {
-    const up = mockUpstream();
-    await api("GET", `${O}?comment.exact=x&type=CNAME&page=2&per_page=5&name=a`, "macmini");
-    await api("GET", `${O}?comment[exact]=x&foo=bar`, "macmini");
-    expect(up.calls[0]!.url.searchParams.get("comment.exact")).toBe("x");
-    expect(up.calls[0]!.url.searchParams.get("per_page")).toBe("5");
-    expect(up.calls[1]!.url.searchParams.get("comment[exact]")).toBe("x");
-    expect(up.calls[1]!.url.searchParams.get("foo")).toBe("bar");
-    expect(up.calls[1]!.url.search).toContain("comment%5Bexact%5D=x");
-  });
 });
 
 describe("legacy zone", () => {

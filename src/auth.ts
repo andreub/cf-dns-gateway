@@ -43,6 +43,7 @@ export function parseBearer(header: string | null): string | null {
 export async function authBasic(req: Request, config: Config, env: Env): Promise<string | null> {
   const cred = parseBasic(req.headers.get("Authorization"));
   if (!cred) return null;
+  if (!/^[\x00-\x7f]*$/.test(cred.user)) return null;
   const server = cred.user.toLowerCase();
   const expected = config.servers.includes(server) ? env[keyVarName(server)] : undefined;
   // Always do one comparison so timing does not reveal whether the user exists.

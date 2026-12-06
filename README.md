@@ -27,7 +27,7 @@ Auth: HTTP Basic, username = server name, password = that server's key.
 Base URL `https://<host>/client/v4`, header `Authorization: Bearer <server key>`.
 Routes under `/zones/{zone_id}/dns_records`: `GET` (list), `POST`, `PUT /{id}`, `PATCH /{id}`, `DELETE /{id}`.
 
-- `GET` forwards all query params unchanged and filters `result` to readable names (`result_info.count` is adjusted).
+- `GET` forwards only the filters `name`, `name.exact`, `name[exact]`, `type`, `comment.exact`, `comment[exact]` (anything else, e.g. `content.contains`, is dropped). It always asks Cloudflare for `page=1&per_page=5000`, filters `result` to readable names, and paginates locally: `result_info` is `{page, per_page (default 100), count, total_count, total_pages}` of the filtered list.
 - Writes are forwarded with the zone token after the policy check. Only `CNAME` records, `proxied` must be false.
 - Responses keep Cloudflare's envelope. Rejections: `401` bad/missing auth, `403` policy, `404` unknown zone or route, `409` name owned by another server.
 
@@ -43,6 +43,21 @@ Routes under `/zones/{zone_id}/dns_records`: `GET` (list), `POST`, `PUT /{id}`, 
 | read | names matching `recordPattern` (any owner) | names matching `recordPattern` |
 
 Everything else is 403. Names are compared lowercased without the trailing dot. TXT only via API A.
+
+Additional rules:
+
+- Renaming is forbidden in both modes (PUT/PATCH whose name differs from the existing record's is 403); delete and create instead.
+- Any non-ASCII character in `name`, `content` (or an ACME `fqdn`/`value`) is 403, because lowercasing can fold it into ASCII (U+212A becomes `k`). The content forwarded upstream is canonical (trimmed, lowercased, one trailing dot removed). Only `type`, `name`, `content`, `ttl`, `proxied` and (owned: forced / legacy: client) `comment` are ever sent upstream.
+- Reading, updating or deleting a record id outside `recordPattern` gives a 404 identical to Cloudflare's "Record does not exist." (no id oracle).
+- `recordPattern` must start with `^` and end with `$` (it is wrapped as `^(?:...)$` and compiled once per config); otherwise the config is invalid (500).
+- Server names must not collide after mapping to `KEY_<SERVER>`; a collision is a config error.
+
+## Security notes
+
+- Audit lines escape control characters (`\n`, `\r`, `\t`, `\uXXXX`) in every client-controlled field and truncate each to 200 characters (`…`); the whole message is at most 1000 characters, so a client cannot forge extra audit lines.
+- ALLOW is logged only if Cloudflare really succeeded; otherwise the line is `ERROR` with the upstream status.
+- Failed authentication (401) is audited as `DENY auth` with the Basic username if sent, else `unknown`, at most once per 60 s per isolate to avoid Telegram spam.
+- A non-OK Telegram response logs `{"telegram_error":true,"status":N}` (never the token); it never fails the request.
 
 ## Configuration
 

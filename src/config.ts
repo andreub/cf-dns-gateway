@@ -3,6 +3,8 @@ export interface ZoneConfig {
   zone: string;
   mode: "owned" | "legacy";
   recordPattern: string;
+  /** Precompiled, fully anchored form of recordPattern. */
+  regex: RegExp;
   acmeNames: string[];
   targets: Record<string, string>;
   reserved: string[];
@@ -39,6 +41,11 @@ export function normalizeName(name: string): string {
   return name.trim().toLowerCase().replace(/\.$/, "");
 }
 
+/** True if every char is 7-bit ASCII (lowercasing non-ASCII can fold into ASCII, e.g. U+212A -> k). */
+export function isAscii(s: string): boolean {
+  return /^[\x00-\x7f]*$/.test(s);
+}
+
 function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -63,6 +70,12 @@ export function parseConfig(raw: string | undefined): Config {
   if (!isObj(data)) throw new ConfigError("CONFIG must be an object");
   const servers = strList(data.servers, "servers").map((s) => s.toLowerCase());
   if (servers.length === 0) throw new ConfigError("servers must not be empty");
+  const seenKeys = new Set<string>();
+  for (const s of servers) {
+    const v = keyVarName(s);
+    if (seenKeys.has(v)) throw new ConfigError(`servers collide on secret name ${v}`);
+    seenKeys.add(v);
+  }
   if (!Array.isArray(data.zones) || data.zones.length === 0) {
     throw new ConfigError("zones must be a non-empty list");
   }
@@ -75,8 +88,13 @@ export function parseConfig(raw: string | undefined): Config {
     if (z.mode !== "owned" && z.mode !== "legacy") {
       throw new ConfigError(`${at}.mode must be "owned" or "legacy"`);
     }
+    const pattern = z.recordPattern as string;
+    if (!pattern.startsWith("^") || !pattern.endsWith("$")) {
+      throw new ConfigError(`${at}.recordPattern must start with ^ and end with $`);
+    }
+    let regex: RegExp;
     try {
-      new RegExp(z.recordPattern as string);
+      regex = new RegExp(`^(?:${pattern})$`);
     } catch {
       throw new ConfigError(`${at}.recordPattern is not a valid regex`);
     }
@@ -93,7 +111,8 @@ export function parseConfig(raw: string | undefined): Config {
       zoneId: z.zoneId as string,
       zone: normalizeName(z.zone as string),
       mode: z.mode,
-      recordPattern: z.recordPattern as string,
+      recordPattern: pattern,
+      regex,
       acmeNames: strList(z.acmeNames ?? [], `${at}.acmeNames`).map(normalizeName),
       targets,
       reserved: strList(z.reserved ?? [], `${at}.reserved`).map(normalizeName),
