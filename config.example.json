@@ -1,0 +1,24 @@
+{
+  "servers": ["macmini", "rpi4"],
+  "zones": [
+    {
+      "zoneId": "ZONE_ID_NEW",
+      "zone": "example.org",
+      "mode": "owned",
+      "recordPattern": "^[a-z0-9-]+\\.i\\.example\\.org$",
+      "acmeNames": ["_acme-challenge.i.example.org"],
+      "targets": { "macmini": "macmini.i.example.org", "rpi4": "rpi.i.example.org" },
+      "reserved": ["macmini.i.example.org", "rpi.i.example.org"]
+    },
+    {
+      "zoneId": "ZONE_ID_OLD",
+      "zone": "example.net",
+      "mode": "legacy",
+      "recordPattern": "^[a-z0-9-]+\\.example\\.net$",
+      "acmeNames": ["_acme-challenge.example.net"],
+      "targets": { "macmini": "example.net", "rpi4": "rpi.example.net" },
+      "reserved": ["rpi.example.net", "www.example.net"]
+    }
+  ],
+  "telegram": { "chatId": "-100123", "threadId": "42", "prefix": "🌐 dns-gw" }
+}

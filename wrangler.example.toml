@@ -1,0 +1,6 @@
+name = "cf-dns-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Serve the Worker on your own hostname (custom domain on a zone in your account):
+# routes = [{ pattern = "dns-gw.example.org", custom_domain = true }]
