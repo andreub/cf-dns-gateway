@@ -102,6 +102,15 @@ CLOUDFLARE_BASE_URL=https://dns-gw.example.org/client/v4
 CF_TOKEN=<server key>
 ```
 
+## Clients whose network blocks Cloudflare edge IPs
+
+Some ISPs block ranges of Cloudflare edge IPs (for example during court-ordered sports-streaming blocks). A Worker's custom
+domain and its `workers.dev` URL are served from the zone's assigned IPs, so pinning another Cloudflare IP does not help
+(error 1034 or a TLS handshake failure). What works: run Cloudflare WARP in local proxy mode next to the clients and set
+`HTTPS_PROXY=http://<warp-host>:<port>` on Traefik and cloudflare-companion (lego and the Python SDK both honour it; keep
+your own hostnames in `NO_PROXY`). TLS to the gateway stays end-to-end through the CONNECT tunnel, so the hybrid
+X25519MLKEM768 key exchange is still negotiated.
+
 ## Key rotation and revocation
 
 Rotate: `wrangler secret put KEY_<SERVER>` with a new value, then update that server. Revoke a server:
